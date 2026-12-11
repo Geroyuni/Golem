@@ -110,6 +110,9 @@ class Moderation(commands.Cog):
         reposts = 0
 
         for previous in reversed(previous_messages):
+            if previous.id == message.id:
+                continue
+
             matcher = SequenceMatcher(None, message.content, previous.content)
             content_is_similar = message.content and matcher.ratio() > 0.9
             zipped_attachments = zip(message.attachments, previous.attachments)
@@ -139,8 +142,16 @@ class Moderation(commands.Cog):
             if not self.previous_messages.get(message.author.id):
                 self.previous_messages[message.author.id] = []
 
-            self.previous_messages[message.author.id].append(message)
-            del self.previous_messages[message.author.id][:-2]
+            previous_messages = self.previous_messages[message.author.id]
+
+            # Replace stale content I stored if this message is edited
+            for i, previous in enumerate(list(previous_messages)):
+                if previous.id == message.id:
+                    previous_messages[i] = message
+                    return False
+
+            previous_messages.append(message)
+            del previous_messages[:-2]
             return False
 
         if len(channels_posted) > 1:
@@ -157,7 +168,8 @@ class Moderation(commands.Cog):
         await message.delete()
 
         for previous in previous_messages:
-            await previous.delete()
+            if previous.id != message.id:
+                await previous.delete()
 
         self.previous_messages.pop(message.author.id)
         return True
@@ -244,6 +256,11 @@ class Moderation(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message_edit(self, _, after: discord.Message):
+        if await self.handle_obfuscated_links(after):
+            return
+        if await self.handle_reposts(after):
+            return
+
         now = datetime.datetime.now(datetime.timezone.utc)
         ten_minutes = datetime.timedelta(minutes=10)
 
