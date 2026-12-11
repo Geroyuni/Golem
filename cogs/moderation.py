@@ -247,6 +247,8 @@ class Moderation(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
+        if not message.guild:
+            return
         if await self.handle_obfuscated_links(message):
             return
         if await self.handle_reposts(message):
@@ -256,6 +258,8 @@ class Moderation(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message_edit(self, _, after: discord.Message):
+        if not after.guild:
+            return
         if await self.handle_obfuscated_links(after):
             return
         if await self.handle_reposts(after):
@@ -273,6 +277,9 @@ class Moderation(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message_delete(self, message: discord.Message):
+        if not message.guild:
+            return
+
         await self.handle_logging_message_deletion(message)
 
 

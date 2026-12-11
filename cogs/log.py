@@ -60,6 +60,8 @@ class CommandsLog(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
+        if not message.guild:
+            return
         if self.bot.is_trusted_member(message.author):
             return
         if not message.attachments:
